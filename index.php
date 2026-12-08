@@ -62,9 +62,22 @@ $rangoPermitido = [5, 10, 30];
 $r = isset($_GET['r']) ? (int)$_GET['r'] : 5;
 if (!in_array($r, $rangoPermitido, true)) { $r = 5; }
 
-// Últimos N repostajes
+// Paginación del resumen del dashboard. El rango indica cuántos registros
+// se muestran por página; el total permite saber si existen más datos.
+$dashboardPage = isset($_GET['dp']) ? max(1, (int)$_GET['dp']) : 1;
+$whereVehiculo = $useVeh ? ' WHERE vehiculo_id='.(int)$vehiculoId : '';
+$resDashboardTotal = $conn->query('SELECT COUNT(*) AS c FROM consumos'.$whereVehiculo);
+$dashboardTotal = 0;
+if ($resDashboardTotal) {
+    $dashboardTotal = (int)($resDashboardTotal->fetch_assoc()['c'] ?? 0);
+}
+$dashboardPages = max(1, (int)ceil($dashboardTotal / $r));
+if ($dashboardPage > $dashboardPages) { $dashboardPage = $dashboardPages; }
+$dashboardOffset = ($dashboardPage - 1) * $r;
+
+// Últimos N repostajes de la página actual
 $sql2 = "SELECT fecha, km_actuales, litros, precio_litro, importe_total, consumo_100km 
-         FROM consumos" . ($useVeh ? " WHERE vehiculo_id=".(int)$vehiculoId : "") . " ORDER BY fecha DESC LIMIT $r";
+         FROM consumos" . $whereVehiculo . " ORDER BY fecha DESC, id DESC LIMIT $r OFFSET $dashboardOffset";
 $ultimos = $conn->query($sql2);
 // Convertir resultado en array para la tabla
 $ultimosArr = [];
@@ -331,7 +344,7 @@ if ($ultimos) {
               <td><?php echo e($row['fecha']); ?></td>
               <td><?php echo e((string)$row['km_actuales']); ?></td>
               <td><?php echo e((string)$row['litros']); ?></td>
-              <td><?php echo e(number_format((float)$row['precio_litro'], 2)); ?></td>
+              <td><?php echo e(number_format((float)$row['precio_litro'], 3)); ?></td>
               <td><?php echo e(number_format((float)$row['importe_total'], 2)); ?></td>
             </tr>
           <?php endforeach; ?>
@@ -340,6 +353,34 @@ if ($ultimos) {
         <?php endif; ?>
       </tbody>
     </table>
+  </div>
+  <?php
+    $dashboardFirst = $dashboardTotal > 0 ? $dashboardOffset + 1 : 0;
+    $dashboardLast = min($dashboardOffset + $r, $dashboardTotal);
+    $dashboardUrl = static function (int $page) use ($r): string {
+      return '?' . http_build_query(['r' => $r, 'dp' => $page]);
+    };
+  ?>
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-3">
+    <div class="text-muted small">
+      Mostrando <?php echo $dashboardFirst; ?>–<?php echo $dashboardLast; ?> de <?php echo $dashboardTotal; ?> registros
+    </div>
+    <div class="d-flex align-items-center gap-3">
+      <a class="btn btn-outline-secondary btn-sm" href="pages/listar.php">Ver historial completo</a>
+      <?php if ($dashboardPages > 1): ?>
+      <nav aria-label="Paginación del resumen">
+        <ul class="pagination pagination-sm mb-0">
+          <li class="page-item <?php echo $dashboardPage <= 1 ? 'disabled' : ''; ?>">
+            <a class="page-link" href="<?php echo e($dashboardUrl(max(1, $dashboardPage - 1))); ?>" aria-label="Anterior">Anterior</a>
+          </li>
+          <li class="page-item disabled"><span class="page-link"><?php echo $dashboardPage; ?> / <?php echo $dashboardPages; ?></span></li>
+          <li class="page-item <?php echo $dashboardPage >= $dashboardPages ? 'disabled' : ''; ?>">
+            <a class="page-link" href="<?php echo e($dashboardUrl(min($dashboardPages, $dashboardPage + 1))); ?>" aria-label="Siguiente">Siguiente</a>
+          </li>
+        </ul>
+      </nav>
+      <?php endif; ?>
+    </div>
   </div>
 
   

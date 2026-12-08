@@ -1,5 +1,6 @@
 <?php
-$base = isset($BASE_URL) ? $BASE_URL : '.';
+// La aplicación está publicada en la raíz del dominio.
+$base = '';
 $homeUrl = $base . '/index.php';
 $currentPage = basename((string)($_SERVER['PHP_SELF'] ?? ''));
 $navActive = static function (string $page) use ($currentPage): string {

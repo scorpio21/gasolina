@@ -226,7 +226,7 @@ if ($resMes) {
         <td><?php echo e((string)$row['km_recorridos']); ?></td>
         <?php if ($hasGasolinera): ?><td><?php echo e((string)($row['gasolinera'] ?? '—')); ?></td><?php endif; ?>
         <td><?php echo e((string)$row['litros']); ?></td>
-        <td><?php echo e(number_format((float)$row['precio_litro'], 2)); ?> €</td>
+        <td><?php echo e(number_format((float)$row['precio_litro'], 3)); ?> €</td>
         <td><?php echo e(number_format((float)$row['importe_total'], 2)); ?> €</td>
         <td><?php echo e(number_format((float)$row['consumo_100km'], 2)); ?></td>
         <td>

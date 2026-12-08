@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../app/config.php';
 require_auth();
+$BASE_URL = '..';
 
 $conn = getDb();
 $vehiculoId = getActiveVehiculoId();
@@ -13,6 +14,7 @@ if ($hasVehiculoColumn && $vehiculoId === null) {
 }
 $useVehiculoScope = $hasVehiculoColumn;
 $hasGasolinera = hasColumn('consumos', 'gasolinera');
+$hasLleno = hasColumn('consumos', 'lleno');
 
 // Sanitizar/validar ID
 $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
@@ -64,6 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $precioLitro = isset($_POST['precio_litro']) ? (float)$_POST['precio_litro'] : null;
     $kmRecorridos = ($_POST['km_recorridos'] ?? '') === '' ? null : (int)$_POST['km_recorridos'];
     $consumo100 = ($_POST['consumo_100km'] ?? '') === '' ? null : (float)$_POST['consumo_100km'];
+    $lleno = isset($_POST['lleno']) ? 1 : 0;
 
     // Validaciones básicas
     if ($fecha === '') { $errores[] = 'La fecha es obligatoria.'; }
@@ -77,6 +80,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $updateTypes = 'siddid';
         $updateValues = [$fecha, $kmActuales, $litros, $precioLitro, $kmRecorridos, $consumo100];
         if ($hasGasolinera) { $updateFields[] = 'gasolinera = ?'; $updateTypes .= 's'; $updateValues[] = $gasolinera; }
+        if ($hasLleno) { $updateFields[] = 'lleno = ?'; $updateTypes .= 'i'; $updateValues[] = $lleno; }
         $updateTypes .= 'i';
         $updateValues[] = $id;
         $sqlUpdate = 'UPDATE consumos SET ' . implode(', ', $updateFields) . ' WHERE id = ?';
@@ -108,6 +112,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // Obtener datos actuales para precargar formulario, respetando el vehículo activo.
 $selectFields = 'fecha, km_actuales, litros, precio_litro, km_recorridos, consumo_100km';
 if ($hasGasolinera) { $selectFields .= ', gasolinera'; }
+if ($hasLleno) { $selectFields .= ', lleno'; }
 $sqlSelect = 'SELECT ' . $selectFields . ' FROM consumos WHERE id = ?';
 if ($useVehiculoScope) {
     $sqlSelect .= ' AND vehiculo_id = ?';
@@ -204,6 +209,12 @@ if (!$registro) {
         <label class="form-label">Consumo (L/100km) (opcional)</label>
         <input type="number" step="0.01" min="0" name="consumo_100km" class="form-control" value="<?php echo $registro['consumo_100km'] !== null ? e((string)$registro['consumo_100km']) : ''; ?>">
       </div>
+      <?php if ($hasLleno): ?>
+      <div class="col-12 form-check mt-3">
+        <input class="form-check-input" type="checkbox" id="lleno" name="lleno" <?php echo ((int)($registro['lleno'] ?? 0) === 1) ? 'checked' : ''; ?>>
+        <label class="form-check-label" for="lleno">Depósito lleno</label>
+      </div>
+      <?php endif; ?>
     </div>
     <div class="mt-4 d-flex flex-wrap gap-2">
       <button type="submit" class="btn btn-primary">Guardar cambios</button>
